@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduPlanner — Планировщик обучения</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <h1>EduPlanner</h1>
+      <div class="user-panel">
+        <span id="welcome-message">Добро пожаловать!</span>
+        <button id="logout-button" class="logout-button" type="button">Выйти</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <h2>Мой учебный план</h2>
+      <p>Организуй обучение, следи за заданиями и не пропускай сроки.</p>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2 id="form-heading">Новая учебная задача</h2>
+
+      <form id="task-form">
+        <input type="hidden" id="task-id">
+
+        <label for="task-title">Название задачи</label>
+        <input id="task-title" name="title" type="text"
+          placeholder="Например, подготовить проект" required>
+
+        <label for="task-due-date">Дата выполнения</label>
+        <input id="task-due-date" name="dueDate" type="date">
+
+        <label for="task-description">Описание</label>
+        <textarea id="task-description" name="description"
+          rows="4" placeholder="Дополнительная информация"></textarea>
+
+        <div class="form-buttons">
+          <button type="submit" id="submit-button">Добавить задачу</button>
+          <button type="button" id="cancel-edit" hidden>Отмена</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Мои задачи</h2>
+
+      <label for="task-search">Поиск задач</label>
+      <input id="task-search" type="search"
+        placeholder="Введите название или описание">
+
+      <p id="task-count"></p>
+      <ul id="task-list" aria-live="polite"></ul>
+    </section>
+  </main>
+</body>
+</html>

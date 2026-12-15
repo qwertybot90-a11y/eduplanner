@@ -1,0 +1,32 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — EduPlanner</title>
+  <link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+  <main class="auth-card">
+    <h1>EduPlanner</h1>
+    <h2>Создать аккаунт</h2>
+    <p>Зарегистрируйтесь, чтобы планировать обучение.</p>
+
+    <form id="register-form">
+      <label for="username">Логин</label>
+      <input id="username" name="username" type="text" minlength="3" maxlength="30" required>
+
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" minlength="8" required>
+
+      <button type="submit">Зарегистрироваться</button>
+    </form>
+
+    <p id="message" role="status"></p>
+    <p>Уже есть аккаунт? <a href="/login.html">Войти</a></p>
+  </main>
+
+  <script src="/auth.js" defer></script>
+</body>
+</html>
