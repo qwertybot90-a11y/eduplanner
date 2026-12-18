@@ -32,18 +32,17 @@ router.get("/", (request, response) => {
     const search = typeof request.query.search === "string"
       ? request.query.search.trim()
       : "";
-    const escapedSearch = search.replace(/[!%_]/g, "!$&");
 
     const tasks = database.prepare(`
       SELECT ${taskColumns}
       FROM tasks
       WHERE user_id = ?
-      AND (title LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!')
+        AND (title LIKE ? OR description LIKE ?)
       ORDER BY due_date IS NULL, due_date ASC, id ASC
     `).all(
       request.user.id,
-      `%${escapedSearch}%`,
-      `%${escapedSearch}%`
+      `%${search}%`,
+      `%${search}%`
     );
 
     response.json(tasks);
@@ -135,6 +134,48 @@ router.put("/:id", (request, response) => {
   } catch (error) {
     console.error("Ошибка обновления задачи:", error);
     response.status(500).json({ error: "Не удалось обновить задачу." });
+  }
+});
+
+// Изменение статуса задачи
+router.patch("/:id/status", (request, response) => {
+  const id = Number(request.params.id);
+  const status = request.body.status;
+
+  if (!Number.isInteger(id) || id < 1) {
+    return response.status(400).json({ error: "Некорректный номер задачи." });
+  }
+
+  if (!["planned", "completed"].includes(status)) {
+    return response.status(400).json({ error: "Некорректный статус задачи." });
+  }
+
+  try {
+    const result = database.prepare(`
+      UPDATE tasks
+      SET status = ?
+      WHERE id = ? AND user_id = ?
+    `).run(status, id, request.user.id);
+
+    if (!result.changes) {
+      return response.status(404).json({ error: "Задача не найдена." });
+    }
+
+    const task = database.prepare(`
+      SELECT ${taskColumns}
+      FROM tasks
+      WHERE id = ? AND user_id = ?
+    `).get(id, request.user.id);
+
+    response.json({
+      message: status === "completed"
+        ? "Задача отмечена как выполненная."
+        : "Задача возвращена в список.",
+      task
+    });
+  } catch (error) {
+    console.error("Ошибка изменения статуса:", error);
+    response.status(500).json({ error: "Не удалось изменить статус задачи." });
   }
 });
 

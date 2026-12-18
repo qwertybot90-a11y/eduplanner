@@ -39,17 +39,16 @@ async function requestJson(url, options = {}) {
 
 async function checkUser() {
   const result = await requestJson("/api/auth/me");
-
-  if (!result.user || typeof result.user.username !== "string") {
-    throw new Error("Не удалось получить данные пользователя.");
-  }
-
   welcomeMessage.textContent = `Добро пожаловать, ${result.user.username}!`;
 }
 
 function createTaskElement(task) {
   const item = document.createElement("li");
   item.className = "task-item";
+
+  if (task.status === "completed") {
+    item.classList.add("completed-task");
+  }
 
   const content = document.createElement("div");
 
@@ -65,12 +64,24 @@ function createTaskElement(task) {
     : "Дата не указана";
 
   const status = document.createElement("p");
-  status.textContent = `Статус: ${task.status}`;
+  status.textContent = task.status === "completed"
+    ? "Статус: Выполнена"
+    : "Статус: Запланирована";
 
   content.append(title, description, date, status);
 
   const actions = document.createElement("div");
   actions.className = "task-actions";
+
+  const completeButton = document.createElement("button");
+  completeButton.type = "button";
+  completeButton.textContent = task.status === "completed"
+    ? "Вернуть"
+    : "Выполнена";
+
+  completeButton.addEventListener("click", () => {
+    changeTaskStatus(task);
+  });
 
   const editButton = document.createElement("button");
   editButton.type = "button";
@@ -83,7 +94,7 @@ function createTaskElement(task) {
   deleteButton.className = "delete-button";
   deleteButton.addEventListener("click", () => deleteTask(task.id));
 
-  actions.append(editButton, deleteButton);
+  actions.append(completeButton, editButton, deleteButton);
   item.append(content, actions);
 
   return item;
@@ -115,21 +126,26 @@ function renderTasks() {
 
 async function loadTasks() {
   const result = await requestJson("/api/tasks");
-
-  if (
-    !Array.isArray(result) ||
-    !result.every((task) =>
-      task &&
-      typeof task === "object" &&
-      Number.isInteger(task.id) &&
-      typeof task.title === "string"
-    )
-  ) {
-    throw new Error("Сервер вернул некорректные данные задач.");
-  }
-
   tasks = result;
   renderTasks();
+}
+
+async function changeTaskStatus(task) {
+  const newStatus = task.status === "completed"
+    ? "planned"
+    : "completed";
+
+  try {
+    const result = await requestJson(`/api/tasks/${task.id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: newStatus })
+    });
+
+    statusElement.textContent = result.message;
+    await loadTasks();
+  } catch (error) {
+    statusElement.textContent = error.message;
+  }
 }
 
 function resetForm() {
@@ -199,7 +215,6 @@ taskForm.addEventListener("submit", async (event) => {
 });
 
 searchInput.addEventListener("input", renderTasks);
-
 cancelEditButton.addEventListener("click", resetForm);
 
 logoutButton.addEventListener("click", async () => {

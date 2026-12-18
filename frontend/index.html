@@ -12,9 +12,17 @@
   <header class="header">
     <div class="header-content">
       <h1>EduPlanner</h1>
-      <div class="user-panel">
-        <span id="welcome-message">Добро пожаловать!</span>
-        <button id="logout-button" class="logout-button" type="button">Выйти</button>
+     <div class="user-panel">
+  <span id="welcome-message">Добро пожаловать!</span>
+
+  <a href="/change-password.html" class="calendar-link">
+    <button type="button">Изменить пароль</button>
+  </a>
+
+  <button id="logout-button" class="logout-button" type="button">
+    Выйти
+  </button>
+</div>
       </div>
     </div>
   </header>
@@ -24,6 +32,14 @@
       <h2>Мой учебный план</h2>
       <p>Организуй обучение, следи за заданиями и не пропускай сроки.</p>
       <p id="status" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2>Учебный календарь</h2>
+      <p>Просматривай задачи по дням и следи за сроками.</p>
+      <a href="/calendar.html" class="calendar-link">
+        <button type="button">Открыть календарь</button>
+      </a>
     </section>
 
     <section class="card">

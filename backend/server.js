@@ -27,6 +27,7 @@ app.get("/api/health", (request, response) => {
     });
   } catch (error) {
     console.error("Ошибка проверки базы:", error);
+
     response.status(500).json({
       status: "error",
       database: "disconnected"
@@ -52,6 +53,12 @@ app.use((request, response) => {
   response.status(404).send("Not Found");
 });
 
-app.listen(PORT, "127.0.0.1", () => {
-  console.log(`EduPlanner запущен: http://127.0.0.1:${PORT}`);
-});
+// Экспортируем приложение для автоматических тестов
+module.exports = app;
+
+// Запускаем сервер только при обычном запуске проекта
+if (require.main === module) {
+  app.listen(PORT, "127.0.0.1", () => {
+    console.log(`EduPlanner запущен: http://127.0.0.1:${PORT}`);
+  });
+}

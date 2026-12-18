@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduPlanner — Календарь</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/calendar.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <h1>EduPlanner</h1>
+      <a href="/index.html" class="calendar-link">
+        <button type="button">На главную</button>
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <h2>Учебный календарь</h2>
+      <p>Просматривай свои задачи по дням и планируй обучение.</p>
+      <p id="calendar-status" role="status"></p>
+    </section>
+
+    <section class="card">
+      <div class="calendar-header">
+        <button id="prev-month" type="button">←</button>
+        <h2 id="month-title"></h2>
+        <button id="next-month" type="button">→</button>
+      </div>
+
+      <button id="today-button" type="button">Сегодня</button>
+
+      <div class="calendar-grid" id="calendar-grid">
+        <div class="calendar-weekday">Пн</div>
+        <div class="calendar-weekday">Вт</div>
+        <div class="calendar-weekday">Ср</div>
+        <div class="calendar-weekday">Чт</div>
+        <div class="calendar-weekday">Пт</div>
+        <div class="calendar-weekday">Сб</div>
+        <div class="calendar-weekday">Вс</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="selected-date">Задачи на выбранный день</h2>
+      <ul id="calendar-task-list"></ul>
+    </section>
+  </main>
+</body>
+</html>

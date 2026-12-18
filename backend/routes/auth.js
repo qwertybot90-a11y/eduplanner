@@ -8,10 +8,6 @@ const router = express.Router();
 const COOKIE_NAME = "eduplanner_session";
 const SESSION_DAYS = 7;
 
-const MAX_LOGIN_ATTEMPTS = 5;
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const loginAttempts = new Map();
-
 function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
@@ -20,53 +16,22 @@ function createPasswordHash(password, salt) {
   return crypto.scryptSync(password, salt, 64).toString("hex");
 }
 
-function getLoginKey(request, username) {
-  return `${request.ip}:${username.toLowerCase()}`;
-}
+function verifyPassword(password, storedPassword) {
+  const [salt, savedHash] = storedPassword.split(":");
 
-function isLoginBlocked(key) {
-  const now = Date.now();
-  const record = loginAttempts.get(key);
-
-  if (!record) {
+  if (!salt || !savedHash) {
     return false;
   }
 
-  if (record.blockedUntil && now < record.blockedUntil) {
-    return true;
-  }
+  const passwordHash = createPasswordHash(password, salt);
 
-  if (now - record.windowStartedAt >= LOGIN_WINDOW_MS) {
-    loginAttempts.delete(key);
-    return false;
-  }
+  const savedBuffer = Buffer.from(savedHash, "hex");
+  const passwordBuffer = Buffer.from(passwordHash, "hex");
 
-  return false;
-}
-
-function registerFailedLogin(key) {
-  const now = Date.now();
-  let record = loginAttempts.get(key);
-
-  if (!record || now - record.windowStartedAt >= LOGIN_WINDOW_MS) {
-    record = {
-      count: 0,
-      windowStartedAt: now,
-      blockedUntil: null
-    };
-  }
-
-  record.count += 1;
-
-  if (record.count >= MAX_LOGIN_ATTEMPTS) {
-    record.blockedUntil = now + LOGIN_WINDOW_MS;
-  }
-
-  loginAttempts.set(key, record);
-}
-
-function clearLoginAttempts(key) {
-  loginAttempts.delete(key);
+  return (
+    savedBuffer.length === passwordBuffer.length &&
+    crypto.timingSafeEqual(savedBuffer, passwordBuffer)
+  );
 }
 
 function setSessionCookie(response, token) {
@@ -133,6 +98,7 @@ function requireAuth(request, response, next) {
     next();
   } catch (error) {
     console.error("Ошибка проверки авторизации:", error);
+
     response.status(500).json({
       error: "Ошибка проверки аккаунта."
     });
@@ -171,38 +137,17 @@ router.post("/register", (request, response) => {
     const passwordHash = createPasswordHash(password, salt);
     const storedHash = `${salt}:${passwordHash}`;
 
-    const createUserAndSession = database.transaction(() => {
-      const result = database.prepare(`
-        INSERT INTO users (username, password_hash)
-        VALUES (?, ?)
-      `).run(username, storedHash);
+    const result = database.prepare(`
+      INSERT INTO users (username, password_hash)
+      VALUES (?, ?)
+    `).run(username, storedHash);
 
-      const token = crypto.randomBytes(32).toString("hex");
-      const tokenHash = hashToken(token);
-
-      const expiresAt = new Date(
-        Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
-      ).toISOString();
-
-      database.prepare(`
-        INSERT INTO sessions (user_id, token_hash, expires_at)
-        VALUES (?, ?, ?)
-      `).run(result.lastInsertRowid, tokenHash, expiresAt);
-
-      return {
-        userId: result.lastInsertRowid,
-        token
-      };
-    });
-
-    const created = createUserAndSession();
-
-    setSessionCookie(response, created.token);
+    createSession(result.lastInsertRowid, response);
 
     return response.status(201).json({
       message: "Регистрация прошла успешно.",
       user: {
-        id: created.userId,
+        id: result.lastInsertRowid,
         username
       }
     });
@@ -214,6 +159,7 @@ router.post("/register", (request, response) => {
     }
 
     console.error("Ошибка регистрации:", error);
+
     return response.status(500).json({
       error: "Не удалось зарегистрироваться."
     });
@@ -229,20 +175,6 @@ router.post("/login", (request, response) => {
     ? request.body.password
     : "";
 
-  const loginKey = getLoginKey(request, username);
-
-  if (isLoginBlocked(loginKey)) {
-    return response.status(429).json({
-      error: "Слишком много попыток входа. Попробуйте через 15 минут."
-    });
-  }
-
-  if (!username || !password) {
-    return response.status(400).json({
-      error: "Введите логин и пароль."
-    });
-  }
-
   try {
     const user = database.prepare(`
       SELECT id, username, password_hash
@@ -250,32 +182,12 @@ router.post("/login", (request, response) => {
       WHERE username = ?
     `).get(username);
 
-    if (!user) {
-      registerFailedLogin(loginKey);
-
+    if (!user || !verifyPassword(password, user.password_hash)) {
       return response.status(401).json({
         error: "Неверный логин или пароль."
       });
     }
 
-    const [salt, savedHash] = user.password_hash.split(":");
-    const passwordHash = createPasswordHash(password, salt);
-
-    const savedBuffer = Buffer.from(savedHash, "hex");
-    const passwordBuffer = Buffer.from(passwordHash, "hex");
-
-    if (
-      savedBuffer.length !== passwordBuffer.length ||
-      !crypto.timingSafeEqual(savedBuffer, passwordBuffer)
-    ) {
-      registerFailedLogin(loginKey);
-
-      return response.status(401).json({
-        error: "Неверный логин или пароль."
-      });
-    }
-
-    clearLoginAttempts(loginKey);
     createSession(user.id, response);
 
     return response.json({
@@ -287,8 +199,84 @@ router.post("/login", (request, response) => {
     });
   } catch (error) {
     console.error("Ошибка входа:", error);
+
     return response.status(500).json({
       error: "Не удалось войти."
+    });
+  }
+});
+
+// Смена пароля
+router.post("/change-password", requireAuth, (request, response) => {
+  const currentPassword = typeof request.body.currentPassword === "string"
+    ? request.body.currentPassword
+    : "";
+
+  const newPassword = typeof request.body.newPassword === "string"
+    ? request.body.newPassword
+    : "";
+
+  if (!currentPassword || !newPassword) {
+    return response.status(400).json({
+      error: "Заполните оба поля пароля."
+    });
+  }
+
+  if (newPassword.length < 8) {
+    return response.status(400).json({
+      error: "Новый пароль должен содержать минимум 8 символов."
+    });
+  }
+
+  if (currentPassword === newPassword) {
+    return response.status(400).json({
+      error: "Новый пароль должен отличаться от старого."
+    });
+  }
+
+  try {
+    const user = database.prepare(`
+      SELECT id, password_hash
+      FROM users
+      WHERE id = ?
+    `).get(request.user.id);
+
+    if (!user || !verifyPassword(currentPassword, user.password_hash)) {
+      return response.status(401).json({
+        error: "Старый пароль введён неправильно."
+      });
+    }
+
+    const salt = crypto.randomBytes(16).toString("hex");
+    const passwordHash = createPasswordHash(newPassword, salt);
+    const storedHash = `${salt}:${passwordHash}`;
+
+    const updatePassword = database.transaction(() => {
+      database.prepare(`
+        UPDATE users
+        SET password_hash = ?
+        WHERE id = ?
+      `).run(storedHash, user.id);
+
+      database.prepare(`
+        DELETE FROM sessions
+        WHERE user_id = ?
+      `).run(user.id);
+    });
+
+    updatePassword();
+
+    // Создаём новую сессию для текущего устройства.
+    createSession(user.id, response);
+
+    return response.json({
+      message: "Пароль успешно изменён."
+    });
+  } catch (error) {
+    console.error("Ошибка смены пароля:", error);
+
+    return response.status(500).json({
+      error: "Не удалось изменить пароль."
     });
   }
 });
@@ -307,7 +295,9 @@ router.post("/logout", (request, response) => {
 
   response.clearCookie(COOKIE_NAME, { path: "/" });
 
-  response.json({ message: "Вы вышли из аккаунта." });
+  response.json({
+    message: "Вы вышли из аккаунта."
+  });
 });
 
 module.exports = { router, requireAuth };

@@ -97,6 +97,11 @@ button:hover {
   background: #1d4ed8;
 }
 
+button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
 .logout-button,
 .delete-button {
   background: #dc2626;
@@ -149,6 +154,190 @@ button:hover {
   color: #64748b;
 }
 
+/* Календарь */
+
+.calendar-card {
+  overflow: hidden;
+}
+
+.calendar-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.calendar-heading h2 {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.calendar-heading p {
+  margin: 0;
+  color: #64748b;
+}
+
+.today-button {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.today-button:hover {
+  background: #dbeafe;
+}
+
+.calendar-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 420px;
+  margin: 0 auto 20px;
+}
+
+.calendar-navigation h3 {
+  text-transform: capitalize;
+  margin: 0;
+  font-size: 20px;
+}
+
+.calendar-nav-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.calendar-nav-button:hover {
+  background: #dbeafe;
+}
+
+.calendar-weekdays,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-width: 560px;
+  margin: 0 auto;
+  gap: 7px;
+}
+
+.calendar-weekdays {
+  margin-bottom: 10px;
+}
+
+.calendar-weekdays span {
+  text-align: center;
+  color: #64748b;
+  font-weight: bold;
+  padding: 10px 0;
+}
+
+.calendar-day {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 5px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 15px;
+}
+
+.calendar-day:hover {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.calendar-day.empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.calendar-day.today {
+  border: 2px solid #2563eb;
+}
+
+.calendar-day.selected {
+  background: #2563eb;
+  color: white;
+}
+
+.calendar-day.has-tasks {
+  font-weight: bold;
+}
+
+.calendar-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.calendar-day.selected .calendar-dot {
+  background: white;
+}
+
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 25px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  background: #16a34a;
+  border-radius: 50%;
+}
+
+.selected-day {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 20px;
+}
+
+.selected-day h3 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+#calendar-task-list {
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-task {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.calendar-task span {
+  overflow-wrap: anywhere;
+}
+
+.calendar-task button {
+  flex-shrink: 0;
+  padding: 8px 13px;
+}
+
+.calendar-empty {
+  color: #64748b;
+  padding: 10px 0;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -167,4 +356,184 @@ button:hover {
   .card {
     padding: 18px;
   }
+
+  .calendar-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .calendar-weekdays,
+  .calendar-days {
+    gap: 4px;
+  }
+
+  .calendar-day {
+    border-radius: 7px;
+    font-size: 13px;
+  }
+
+  .calendar-dot {
+    width: 5px;
+    height: 5px;
+    bottom: 5px;
+  }
+
+  .calendar-task {
+    align-items: flex-start;
+  }
+}
+
+/* Ссылка на календарь */
+.calendar-link {
+  text-decoration: none;
+}
+
+/* Заголовок календаря */
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.calendar-header h2 {
+  margin: 0;
+  text-align: center;
+  color: #172554;
+}
+
+.calendar-header button {
+  min-width: 45px;
+  font-size: 20px;
+}
+
+/* Кнопка Сегодня */
+#today-button {
+  margin-bottom: 20px;
+  background: #64748b;
+}
+
+#today-button:hover {
+  background: #475569;
+}
+
+/* Сетка календаря */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-weight: bold;
+  color: #64748b;
+  padding: 10px 0;
+}
+
+/* Дни календаря */
+.calendar-day {
+  position: relative;
+  min-height: 65px;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 16px;
+}
+
+.calendar-day:hover {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.calendar-day.empty {
+  visibility: hidden;
+}
+
+.calendar-day.today {
+  border: 2px solid #2563eb;
+  font-weight: bold;
+}
+
+.calendar-day.selected {
+  background: #2563eb;
+  color: white;
+}
+
+.calendar-day.has-tasks::after {
+  content: "";
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f97316;
+}
+
+.calendar-day.selected.has-tasks::after {
+  background: white;
+}
+
+/* Список задач выбранного дня */
+#calendar-task-list {
+  padding-left: 20px;
+}
+
+#calendar-task-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+#calendar-task-list h3 {
+  margin: 0 0 8px;
+  color: #1e40af;
+}
+
+#calendar-task-list p {
+  margin: 0;
+  color: #64748b;
+}
+
+/* Адаптация для телефона */
+@media (max-width: 600px) {
+  .calendar-grid {
+    gap: 4px;
+  }
+
+  .calendar-day {
+    min-height: 48px;
+    padding: 5px;
+    font-size: 14px;
+  }
+
+  .calendar-weekday {
+    font-size: 12px;
+  }
+
+  .calendar-header h2 {
+    font-size: 18px;
+  }
+}
+/* Выполненные задачи */
+.completed-task {
+  opacity: 0.65;
+}
+
+.completed-task h3 {
+  text-decoration: line-through;
+  color: #64748b;
+}
+
+.completed-task p {
+  color: #64748b;
+}
+
+.completed-task .task-actions button:first-child {
+  background: #16a34a;
+  color: white;
 }
